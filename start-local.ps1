@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 
 function Read-MarkCADPassword([string]$Prompt) {
     $secret = Read-Host -Prompt $Prompt -AsSecureString

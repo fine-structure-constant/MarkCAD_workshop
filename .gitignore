@@ -2,6 +2,12 @@
 /data/
 /.env
 /.env.*
+/app.env
+/github.token
+/update.json
+/state/
+/release/
+__pycache__/
 *.sqlite*
 *.step
 *.stp

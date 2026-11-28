@@ -1,0 +1,10 @@
+[Unit]
+Description=Download and activate a MarkCAD Workshop release
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/rocky/data/service/MarkCAD_workshop
+ExecStart=/usr/bin/python3 -B /home/rocky/data/service/MarkCAD_workshop/tools/update.py
+TimeoutStartSec=5min
+UMask=0077
+NoNewPrivileges=true

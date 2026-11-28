@@ -1,4 +1,4 @@
-name: MarkCAD review
+name: Publish MarkCAD deployment
 
 on:
   pull_request:
@@ -12,46 +12,49 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
-      - run: npm test
+          node-version: '24'
+          package-manager-cache: false
       - run: |
+          npm test
           node --check public/app.js
           node --check public/viewer.js
+          python3 -B -m unittest discover -s deploy/tests -v
 
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
     concurrency:
-      group: markcad-production
+      group: markcad-workshop-production
+      cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Deploy application source
+      - name: Publish deployment bundle
         env:
-          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
         run: |
           set -euo pipefail
-          [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]]
-          [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
-          umask 077
-          key="$RUNNER_TEMP/markcad_deploy_key"
-          known="$RUNNER_TEMP/markcad_known_hosts"
-          trap 'rm -f "$key" "$known"' EXIT
-          printf '%s\n' "$DEPLOY_SSH_KEY" > "$key"
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$known"
-          release="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          remote="$DEPLOY_USER@$DEPLOY_HOST"
-          ssh_flags=(-i "$key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known")
-          tar -czf - server.mjs cases.mjs package.json public/index.html public/style.css public/app.js public/viewer.js |
-            ssh "${ssh_flags[@]}" "$remote" "/usr/local/bin/markcad-deploy '$release'"
+          if [ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" != "$COMMIT" ]; then
+            echo 'A newer main commit exists; skipping this build.'
+            exit 0
+          fi
+          tag="deploy-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}-${COMMIT:0:12}"
+          output="$RUNNER_TEMP/markcad-release"
+          python3 -B deploy/release_bundle.py --repository "$GH_REPO" --commit "$COMMIT" --tag "$tag" --output "$output"
+          gh release create "$tag" "$output/markcad-review.tar.gz" "$output/deployment.json" \
+            --draft --target "$COMMIT" --title "MarkCAD Workshop $tag" --notes "Application bundle for the Rocky Linux updater."
+          gh release edit "$tag" --draft=false --latest

@@ -1,22 +1,18 @@
 [Unit]
 Description=MarkCAD review
-After=network.target
+ConditionPathExists=/home/rocky/data/service/MarkCAD_workshop/current/server.mjs
 
 [Service]
-User=markcad
-Group=markcad
-WorkingDirectory=/opt/markcad-review/current
-Environment=MARKCAD_DB_FILE=/var/lib/markcad-review/cases.sqlite
-EnvironmentFile=/etc/markcad-review.env
-ExecStart=/usr/bin/node /opt/markcad-review/current/server.mjs
+WorkingDirectory=/home/rocky/data/service/MarkCAD_workshop/current
+Environment=MARKCAD_PORT=6919
+Environment=MARKCAD_REQUIRE_HTTPS=1
+Environment=MARKCAD_DB_FILE=/home/rocky/data/service/MarkCAD_workshop/state/cases.sqlite
+EnvironmentFile=/home/rocky/data/service/MarkCAD_workshop/app.env
+ExecStart=/usr/bin/env node /home/rocky/data/service/MarkCAD_workshop/current/server.mjs
 Restart=on-failure
-StateDirectory=markcad-review
-StateDirectoryMode=0700
+RestartSec=2s
 UMask=0077
 NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=true
-PrivateTmp=true
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=default.target

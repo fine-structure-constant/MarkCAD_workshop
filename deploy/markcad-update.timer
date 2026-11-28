@@ -1,0 +1,12 @@
+[Unit]
+Description=Check for MarkCAD Workshop releases
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+AccuracySec=10s
+RandomizedDelaySec=5s
+Unit=markcad-update.service
+
+[Install]
+WantedBy=timers.target

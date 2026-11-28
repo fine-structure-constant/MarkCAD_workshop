@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { isIP } from 'node:net'
 import { basename } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { buildCase, FILES, InputError, LIMIT, openCases, parseManifest } from './cases.mjs'
@@ -62,7 +63,7 @@ function sendFile(req, res, file, kind, download) {
   res.end(req.method === 'HEAD' ? undefined : output)
 }
 
-export function createApp({ db, viewerPassword, uploadPassword, origin }) {
+export function createApp({ db, viewerPassword, uploadPassword, origin, version }) {
   if (typeof viewerPassword !== 'string' || viewerPassword.length < 12 ||
       (uploadPassword && (uploadPassword.length < 12 || uploadPassword === viewerPassword))) {
     throw new Error('请设置至少 12 字符的查阅口令和独立的上传口令。')
@@ -103,6 +104,12 @@ export function createApp({ db, viewerPassword, uploadPassword, origin }) {
       const url = new URL(req.url, 'http://localhost')
       const path = url.pathname
       const host = req.headers.host ?? ''
+      if (get && path === '/healthz') {
+        if (host !== `127.0.0.1:${req.socket.localPort}` || req.headers['x-forwarded-proto'] !== undefined) {
+          throw new InputError('未找到请求的内容。', 404)
+        }
+        return send(res, 200, req.method === 'HEAD' ? '' : { status: 'ok', ...version })
+      }
       const expected = publicOrigin ?? `http://${host}`
       if (!publicOrigin && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) {
         throw new InputError('站点地址无效。', 403)
@@ -125,7 +132,8 @@ export function createApp({ db, viewerPassword, uploadPassword, origin }) {
       if (get && path === '/api/session') return send(res, 200, { role })
 
       if (path === '/api/login' && req.method === 'POST') {
-        const ip = publicOrigin ? req.headers['x-forwarded-for'] || req.socket.remoteAddress : req.socket.remoteAddress
+        const forwardedIP = req.headers['cf-connecting-ip'] ?? req.headers['x-forwarded-for']
+        const ip = publicOrigin && isIP(forwardedIP) ? forwardedIP : req.socket.remoteAddress
         const data = new URLSearchParams((await body(req, 4096)).toString('utf8'))
         const now = Date.now()
         const recent = attempts.get(ip)
@@ -215,12 +223,19 @@ export function createApp({ db, viewerPassword, uploadPassword, origin }) {
 const entrypoint = process.argv[1]
 if (entrypoint && existsSync(entrypoint) && import.meta.url === pathToFileURL(realpathSync(entrypoint)).href) {
   const port = Number(process.env.MARKCAD_PORT || 4173)
+  const origin = process.env.MARKCAD_PUBLIC_ORIGIN
+  if (process.env.MARKCAD_REQUIRE_HTTPS === '1' && !origin) {
+    throw new Error('请在 app.env 中配置 MARKCAD_PUBLIC_ORIGIN。')
+  }
+  const versionFile = new URL('./version.json', import.meta.url)
+  const version = existsSync(versionFile) ? JSON.parse(readFileSync(versionFile, 'utf8')) : undefined
   const db = openCases()
   const server = createApp({
     db,
     viewerPassword: process.env.MARKCAD_VIEW_PASSWORD,
     uploadPassword: process.env.MARKCAD_UPLOAD_PASSWORD,
-    origin: process.env.MARKCAD_PUBLIC_ORIGIN,
+    origin,
+    version,
   })
   server.listen(port, '127.0.0.1', () => console.log(`MarkCAD 检验台 http://127.0.0.1:${port}`))
 }

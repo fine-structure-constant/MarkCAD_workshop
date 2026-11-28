@@ -113,7 +113,8 @@ test('HTTPS reverse proxy requires its forwarded protocol and issues Secure cook
   const db = openCases(':memory:')
   const origin = 'https://review.example.test'
   const password = 'test-view-password'
-  const app = createApp({ db, viewerPassword: password, origin })
+  const version = { tag: 'deploy-1-1-abcdef123456', commit: 'a'.repeat(40) }
+  const app = createApp({ db, viewerPassword: password, origin, version })
   app.listen(0, '127.0.0.1')
   await once(app, 'listening')
   t.after(async () => {
@@ -122,6 +123,8 @@ test('HTTPS reverse proxy requires its forwarded protocol and issues Secure cook
   })
   const base = `http://127.0.0.1:${app.address().port}`
   assert.equal((await fetch(base)).status, 403)
+  assert.deepEqual(await (await fetch(base + '/healthz')).json(), { status: 'ok', ...version })
+  assert.equal((await fetch(base + '/healthz', { headers: { 'X-Forwarded-Proto': 'https' } })).status, 404)
   const auth = await fetch(base + '/api/login', {
     method: 'POST',
     headers: { Origin: origin, 'X-Forwarded-Proto': 'https' },
