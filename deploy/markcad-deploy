@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 022
+release=${1:-}
+[[ "$release" =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]]
+cd /opt/markcad-review
+mkdir "releases/$release"
+tar -xzf - -C "releases/$release" --no-same-owner --no-same-permissions
+/usr/bin/node --check "releases/$release/server.mjs"
+previous=$(readlink current || true)
+
+activate() {
+  ln -s "$1" "current.$release"
+  mv -Tf "current.$release" current
+}
+
+activate "releases/$release"
+if sudo -n /usr/bin/systemctl restart markcad-review.service &&
+    curl -fsS --max-time 2 --retry 6 --retry-delay 1 --retry-connrefused \
+      -H 'X-Forwarded-Proto: https' http://127.0.0.1:4173/api/session > /dev/null; then
+  printf 'Deployed %s\n' "$release"
+  exit 0
+fi
+
+if [[ -n "$previous" ]]; then
+  activate "$previous"
+  sudo -n /usr/bin/systemctl restart markcad-review.service
+fi
+printf 'Service check failed for %s\n' "$release" >&2
+exit 1

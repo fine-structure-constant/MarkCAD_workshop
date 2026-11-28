@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>MarkCAD 检验台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">M</span><span><b>MarkCAD</b><span class="brand-sub">检验台</span></span></div>
+    <div id="toolbar" class="tools" hidden>
+      <button type="button" class="primary" id="open-upload" hidden>上传工程</button>
+      <button type="button" class="top-button" id="logout">退出</button>
+    </div>
+  </header>
+  <main class="gate" id="gate">
+    <form class="login card" id="login" hidden>
+      <h1>工程检验</h1>
+      <p>输入访问口令，查看图纸和 MarkCAD 重建记录。</p>
+      <label for="password">访问口令</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password">
+      <button type="submit" class="primary">登录</button>
+      <p id="login-message" class="message" role="status"></p>
+    </form>
+    <p id="boot-message" role="status">正在连接检验台…</p>
+  </main>
+  <div class="layout" id="workspace" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-heading"><h2>实测案例</h2><span id="count"></span></div>
+      <label for="search" class="visually-hidden">查找图号或零件</label>
+      <input id="search" type="search" placeholder="查找图号或零件">
+      <nav id="case-list" aria-label="实测案例"></nav>
+    </aside>
+    <main id="detail" tabindex="-1"></main>
+  </div>
+  <dialog id="upload-dialog">
+    <form id="upload-form">
+      <h2>上传工程</h2>
+      <p>选择包含 case.json 的案例目录。系统读取清单列出的附件并保存到当前服务器。</p>
+      <label for="project-dir">案例目录</label>
+      <input type="file" id="project-dir" webkitdirectory multiple required>
+      <p id="upload-selection" class="muted"></p>
+      <p id="upload-message" class="message" role="status"></p>
+      <div class="actions"><button type="button" data-close="upload-dialog">取消</button><button class="primary" id="submit-upload" type="submit" disabled>录入数据库</button></div>
+    </form>
+  </dialog>
+  <dialog id="file-dialog" class="wide">
+    <div class="dialog-title"><h2 id="file-title"></h2><button type="button" data-close="file-dialog">关闭</button></div>
+    <pre id="file-content" tabindex="0"></pre>
+  </dialog>
+</body>
+</html>

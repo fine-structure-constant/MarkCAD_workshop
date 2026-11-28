@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MarkCAD 检验台 · 设计记录</title>
+<style>body{font:16px/1.65 system-ui,sans-serif;margin:3rem auto;padding:0 1.5rem;max-width:54rem;color:#203047}h1,h2{line-height:1.3}section{border-top:1px solid #ccd5df;margin:2rem 0}li{margin:.5em 0}a{color:#145e64}</style>
+<h1>MarkCAD 检验台 · 设计记录</h1>
+<p>2026-11-28 · 本地独立网站项目。实测档案位于同级私有目录，已导入本机 SQLite。服务器部署待接入公司环境。</p>
+<section><h2>需求与验收</h2><ul>
+<li>REQ-01：把已有实测补齐到统一清单，登录后可按图号切换。</li>
+<li>REQ-02：同页对看源图 PDF 和 STEP 预览，提供原 STEP 下载、2D/3D 标记文件和 AI 记录。</li>
+<li>REQ-03：标明实测日期、工具、来源和几何验收限制。登录前屏蔽案例及文件。</li>
+<li>REQ-04：在实测档案内放推荐模式。服务器由 GitHub Actions 更新站点代码。</li>
+<li>REQ-05：支持选择案例目录上传，服务器录入数据库，合作者使用只读口令。</li></ul></section>
+<section><h2>界面方案</h2>
+<p>DEC-01 · 本地项目使用浅色双栏工作台。PDF 与 3D 同时可见，下载按钮紧邻对应文件，手机上纵向排列。视图区优先留给工程内容，验收摘要和档案信息排列在下方。</p>
+<p>概念布局为左侧案例列表，右侧依次显示案例标题、原图与三维模型、标记文件、元信息及 AI 体会。</p>
+<p>DEC-02 · 使用原 STEP 的离线网格作为预览数据。图纸、模型及其他附件经同一服务鉴权读取。</p>
+<p>DEC-03 · 以案例目录为上传单位。选择目录后列出清单匹配结果，提交后打开成功入库的案例。</p></section>
+<section><h2>实现与验证</h2><ul>
+<li>REQ-01 · verified · 五个清单通过 JSON Schema 与入库前检查，实测库核对到 5 个案例。</li>
+<li>REQ-02 · verified · 五份 PDF 通过 Poppler 渲染。Edge 桌面截图核对 PDF 与 3D 并排显示。浏览器测试覆盖视角切换、STEP 下载和标记预览。</li>
+<li>REQ-03 · verified · 本机接口和 Edge 验证两类口令、文件直链、退出及安全 Cookie 条件。截图检查了桌面及窄屏布局。</li>
+<li>REQ-04 · implemented · 提供模式和填写示例。部署模板通过 YAML 与 Bash 语法检查，实际 GitHub Actions、SSH 及 HTTPS 入口待服务器接入。</li>
+<li>REQ-05 · verified · 在 Edge 用临时库选择真实案例目录并验证入库。接口测试覆盖只读拒绝、重复 ID、上传失败回滚和 SQLite 重开。</li>
+</ul></section>
+<section><h2>待复核</h2><p>FH 7128-05 源图导出后，部分标题栏中文显示为问号。元信息中的材料来自 DWG 图框属性。</p></section>
+<section><h2>变更记录</h2><p>2026-11-28 · 把本地资料检验、上传入库和代码发布组织为同一站点流程。</p><p><a href="../README.md">启动与部署说明</a></p></section>
+</html>

@@ -1,0 +1,8 @@
+review.example.com {
+    request_body {
+        max_size 68MB
+    }
+    reverse_proxy 127.0.0.1:4173 {
+        header_up X-Forwarded-For {remote_host}
+    }
+}

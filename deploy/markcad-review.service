@@ -1,0 +1,22 @@
+[Unit]
+Description=MarkCAD review
+After=network.target
+
+[Service]
+User=markcad
+Group=markcad
+WorkingDirectory=/opt/markcad-review/current
+Environment=MARKCAD_DB_FILE=/var/lib/markcad-review/cases.sqlite
+EnvironmentFile=/etc/markcad-review.env
+ExecStart=/usr/bin/node /opt/markcad-review/current/server.mjs
+Restart=on-failure
+StateDirectory=markcad-review
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

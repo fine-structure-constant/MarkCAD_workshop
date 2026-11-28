@@ -1,0 +1,10 @@
+/.qa/
+/data/
+/.env
+/.env.*
+*.sqlite*
+*.step
+*.stp
+*.dwg
+*.FCStd
+*.pdf
