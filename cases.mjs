@@ -17,6 +17,8 @@ export const FILES = {
   sourceDwg: ['application/octet-stream', ['.dwg']],
 }
 export const REQUIRED = ['pdf', 'step', 'markup2d', 'design3d', 'notes']
+const workflowStatuses = new Set(['pending', 'listed', 'archived'])
+export const COMMENT_LIMIT = 2000
 export const LIMIT = 64 * 1024 * 1024
 export const dbPath = process.env.MARKCAD_DB_FILE ||
   fileURLToPath(new URL('./data/cases.sqlite', import.meta.url))
@@ -154,20 +156,62 @@ export function openCases(file = dbPath) {
       key TEXT NOT NULL, name TEXT NOT NULL, digest TEXT NOT NULL, data BLOB NOT NULL,
       PRIMARY KEY (case_id, key)
     );
+    CREATE TABLE IF NOT EXISTS case_workflow (
+      case_id TEXT PRIMARY KEY REFERENCES cases(id) ON DELETE CASCADE,
+      status TEXT NOT NULL CHECK (status IN ('pending', 'listed', 'archived'))
+    );
+    CREATE TABLE IF NOT EXISTS case_comments (
+      id INTEGER PRIMARY KEY,
+      case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+      text TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS case_comments_by_case ON case_comments(case_id, id);
   `)
   const summary = db.prepare('SELECT record FROM cases WHERE id = ?')
   const insertCase = db.prepare('INSERT INTO cases VALUES (?, ?, ?)')
   const insertFile = db.prepare('INSERT INTO attachments VALUES (?, ?, ?, ?, ?)')
-  const list = db.prepare('SELECT record, imported_at FROM cases ORDER BY id')
+  const list = db.prepare(`
+    SELECT record, imported_at, COALESCE(w.status, 'pending') AS workflow_status
+    FROM cases LEFT JOIN case_workflow w ON w.case_id = cases.id ORDER BY cases.id
+  `)
   const files = db.prepare('SELECT key, name, digest, length(data) bytes FROM attachments WHERE case_id = ?')
   const single = db.prepare('SELECT name, data FROM attachments WHERE case_id = ? AND key = ?')
+  const listComments = db.prepare('SELECT id, text, created_at AS createdAt FROM case_comments WHERE case_id = ? ORDER BY id')
+  const addComment = db.prepare(`
+    INSERT INTO case_comments (case_id, text, created_at) VALUES (?, ?, ?)
+    RETURNING id, text, created_at AS createdAt
+  `)
+  const changeStatus = db.prepare(`
+    INSERT INTO case_workflow (case_id, status) VALUES (?, ?)
+    ON CONFLICT(case_id) DO UPDATE SET status = excluded.status
+  `)
+  function requireCase(id) {
+    if (!summary.get(id)) throw new InputError('未找到案例。', 404)
+  }
   return {
-    list: () => list.all().map(({ record, imported_at }) => {
+    list: () => list.all().map(({ record, imported_at, workflow_status }) => {
       const entry = JSON.parse(record)
-      return { ...entry, importedAt: imported_at, files: Object.fromEntries(files.all(entry.id)
+      return { ...entry, importedAt: imported_at, workflowStatus: workflow_status, files: Object.fromEntries(files.all(entry.id)
         .map(({ key, ...file }) => [key, file])) }
     }),
     file: (id, key) => single.get(id, key),
+    comments(id) {
+      requireCase(id)
+      return listComments.all(id)
+    },
+    addComment(id, value) {
+      requireCase(id)
+      const text = typeof value === 'string' ? value.trim() : ''
+      if (!text || text.length > COMMENT_LIMIT) throw new InputError(`批注须填写 1 至 ${COMMENT_LIMIT} 个字符。`)
+      return addComment.get(id, text, new Date().toISOString())
+    },
+    setWorkflowStatus(id, status) {
+      requireCase(id)
+      if (!workflowStatuses.has(status)) throw new InputError('项目状态无效。')
+      changeStatus.run(id, status)
+      return { workflowStatus: status }
+    },
     save({ record, attachments }) {
       db.exec('BEGIN IMMEDIATE')
       try {

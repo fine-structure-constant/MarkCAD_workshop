@@ -35,9 +35,9 @@ install -m 644 source/deploy/markcad-review.service source/deploy/markcad-update
 [ -e update.json ] || install -m 600 source/deploy/update.example.json update.json
 ```
 
-编辑 `app.env`，填写现有 Tunnel 公网域名对应的 HTTPS origin 和两个不同的口令，每个至少 12 个字符。origin 形如 `https://你的主机名`。若 systemd 需要额外的 Node 安装路径，在同一文件的 `PATH` 中加上该目录。
+编辑 `app.env`，填写现有 Tunnel 公网域名对应的 HTTPS origin 和两个不同的口令，每个至少 12 个字符。origin 形如 `https://你的主机名`，末尾省略斜杠。若 systemd 日志提示找不到 Node，在同一文件的 `PATH` 中加上 Node 24 的 bin 目录。校内实例的独立运行时安装在 `runtime/`，口令由服务器的 `app.env` 统一保存。
 
-公开仓库可直接使用默认更新配置。若仓库是私有的，在服务器上保存一个仅对本仓库具备 `Contents: Read` 的 fine-grained token，文件权限设为 `600`，将 `update.json` 的 `github_token_file` 设为其路径，例如 `github.token`。服务器的 GitHub 访问需要代理时，设置 `proxy_url`，例如 `http://127.0.0.1:7890`。本机健康检查走直连。[GitHub Release 资产读取权限](https://docs.github.com/en/rest/releases/assets#get-a-release-asset)
+公开仓库可直接使用默认更新配置。若仓库是私有的，在服务器上保存一个仅对本仓库具备 `Contents: Read` 的 fine-grained token，文件权限设为 `600`，将 `update.json` 的 `github_token_file` 设为其路径，例如 `github.token`。校内 Rocky 访问 GitHub 使用 MomentSS 已有的本机代理 `http://127.0.0.1:7890`，示例已设置 `proxy_url`。已经安装的实例需要在服务器的 `update.json` 中同步此值。可直连 GitHub 的机器可将此值设为空字符串。本机健康检查走直连。[GitHub Release 资产读取权限](https://docs.github.com/en/rest/releases/assets#get-a-release-asset)
 
 ```bash
 sudo loginctl enable-linger rocky

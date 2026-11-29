@@ -4,7 +4,7 @@ import { createServer } from 'node:http'
 import { isIP } from 'node:net'
 import { basename } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { buildCase, FILES, InputError, LIMIT, openCases, parseManifest } from './cases.mjs'
+import { buildCase, FILES, InputError, LIMIT, json, openCases, parseManifest } from './cases.mjs'
 
 const TTL = 8 * 60 * 60 * 1000
 const WINDOW = 5 * 60 * 1000
@@ -200,9 +200,22 @@ export function createApp({ db, viewerPassword, uploadPassword, origin, version 
         } finally { uploading = false }
       }
       const match = /^\/api\/cases\/([a-z0-9][a-z0-9-]{0,63})\/([a-zA-Z0-9]+)$/.exec(path)
-      if (get && match && Object.hasOwn(FILES, match[2])) {
-        const file = db.file(match[1], match[2])
-        if (file) return sendFile(req, res, file, match[2], url.searchParams.has('download'))
+      if (match) {
+        const [, id, resource] = match
+        if (resource === 'comments') {
+          if (get) return send(res, 200, db.comments(id))
+          const payload = json(await body(req, 16 * 1024), '批注')
+          return send(res, 201, db.addComment(id, payload?.text))
+        }
+        if (!get && resource === 'status') {
+          if (role !== 'editor') throw new InputError('请使用上传口令修改项目状态。', 403)
+          const payload = json(await body(req, 4096), '项目状态')
+          return send(res, 200, db.setWorkflowStatus(id, payload?.workflowStatus))
+        }
+        if (get && Object.hasOwn(FILES, resource)) {
+          const file = db.file(id, resource)
+          if (file) return sendFile(req, res, file, resource, url.searchParams.has('download'))
+        }
       }
       throw new InputError('未找到请求的内容。', 404)
     } catch (error) {

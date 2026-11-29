@@ -68,11 +68,15 @@ test('role boundaries, atomic upload, direct file access and persistent SQLite',
   const login = (pass) => post('/api/login', new URLSearchParams({ password: pass }))
   const cases = (cookie) => req('/api/cases', { headers: { Cookie: cookie } })
   const cookie = (response) => response.headers.get('set-cookie').split(';')[0]
+  const caseComments = '/api/cases/fixture/comments'
+  const caseStatus = '/api/cases/fixture/status'
 
   assert.equal((await req('/')).status, 200)
   assert.equal((await req('/case.json')).status, 401)
   assert.equal((await req('/api/cases/fixture/pdf')).status, 401)
   assert.equal((await req('/api/cases/fixture/step?download=1')).status, 401)
+  assert.equal((await req(caseComments)).status, 401)
+  assert.equal((await post(caseComments, '{"text":"anonymous"}')).status, 401)
   assert.equal((await post('/api/login', new URLSearchParams({ password: view }), '', 'https://example.test')).status, 403)
   assert.equal((await login('wrong')).status, 401)
   const viewer = await login(view)
@@ -88,8 +92,29 @@ test('role boundaries, atomic upload, direct file access and persistent SQLite',
   assert.equal((await post('/api/cases', upload(), editorCookie)).status, 409)
   const [saved] = await (await cases(viewerCookie)).json()
   assert.equal(saved.id, manifest.id)
+  assert.equal(saved.workflowStatus, 'pending')
   assert.equal(saved.files.mesh.name, 'mesh.json')
   assert.equal(saved.artifacts, undefined)
+  const readComments = () => req(caseComments, { headers: { Cookie: viewerCookie } })
+  assert.deepEqual(await (await readComments()).json(), [])
+  assert.equal((await post(caseComments, '{"text":"wrong origin"}', viewerCookie, 'https://example.test')).status, 403)
+  assert.equal((await post(caseComments, '{"text":" "}', viewerCookie)).status, 400)
+  assert.equal((await post('/api/cases/unknown/comments', '{"text":"test"}', viewerCookie)).status, 404)
+  const added = await post(caseComments, JSON.stringify({ text: '复查孔径\n用剖面核对' }), viewerCookie)
+  assert.equal(added.status, 201)
+  const comment = await added.json()
+  assert.equal(comment.text, '复查孔径\n用剖面核对')
+  assert.deepEqual(await (await readComments()).json(), [comment])
+  assert.equal((await post(caseStatus, '{"workflowStatus":"archived"}', viewerCookie)).status, 403)
+  assert.equal((await post(caseStatus, '{"workflowStatus":"bad"}', editorCookie)).status, 400)
+  for (const workflowStatus of ['listed', 'archived']) {
+    const result = await post(caseStatus, JSON.stringify({ workflowStatus }), editorCookie)
+    assert.equal(result.status, 200)
+    assert.equal((await result.json()).workflowStatus, workflowStatus)
+  }
+  const [archive] = await (await cases(viewerCookie)).json()
+  assert.equal(archive.workflowStatus, 'archived')
+  assert.equal(archive.review.status, 'pending')
   assert.equal((await req('/api/cases/fixture/mesh')).status, 401)
   assert.equal((await req('/api/cases/fixture/notes')).status, 401)
   const pdf = await req('/api/cases/fixture/pdf', { headers: { Cookie: viewerCookie, Range: 'bytes=0-4' } })
@@ -105,6 +130,8 @@ test('role boundaries, atomic upload, direct file access and persistent SQLite',
   const reopened = openCases(file)
   try {
     assert.equal(reopened.list()[0].id, manifest.id)
+    assert.equal(reopened.list()[0].workflowStatus, 'archived')
+    assert.deepEqual(reopened.comments(manifest.id).map((row) => ({ ...row })), [comment])
     assert.equal(Buffer.from(reopened.file(manifest.id, 'step').data).toString(), step)
   } finally { reopened.close() }
 })

@@ -32,6 +32,14 @@
       <div class="sidebar-heading"><h2>实测案例</h2><span id="count"></span></div>
       <label for="search" class="visually-hidden">查找图号或零件</label>
       <input id="search" type="search" placeholder="查找图号或零件">
+      <label for="case-filter" class="visually-hidden">按项目状态筛选</label>
+      <select id="case-filter">
+        <option value="open">未归档</option>
+        <option value="pending">待办</option>
+        <option value="listed">在列</option>
+        <option value="archived">归档</option>
+        <option value="all">全部项目</option>
+      </select>
       <nav id="case-list" aria-label="实测案例"></nav>
     </aside>
     <main id="detail" tabindex="-1"></main>
@@ -50,6 +58,16 @@
   <dialog id="file-dialog" class="wide">
     <div class="dialog-title"><h2 id="file-title"></h2><button type="button" data-close="file-dialog">关闭</button></div>
     <pre id="file-content" tabindex="0"></pre>
+  </dialog>
+  <dialog id="preview-dialog" class="preview-dialog" aria-labelledby="preview-title">
+    <div class="dialog-title">
+      <h2 id="preview-title"></h2>
+      <div class="actions">
+        <a id="preview-external" class="button" target="_blank" rel="noopener" hidden>打开 PDF</a>
+        <button type="button" data-close="preview-dialog" autofocus>关闭</button>
+      </div>
+    </div>
+    <div id="preview-body"></div>
   </dialog>
 </body>
 </html>

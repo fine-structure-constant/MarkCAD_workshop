@@ -2,25 +2,33 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MarkCAD 检验台 · 设计记录</title>
 <style>body{font:16px/1.65 system-ui,sans-serif;margin:3rem auto;padding:0 1.5rem;max-width:54rem;color:#203047}h1,h2{line-height:1.3}section{border-top:1px solid #ccd5df;margin:2rem 0}li{margin:.5em 0}a{color:#145e64}</style>
 <h1>MarkCAD 检验台 · 设计记录</h1>
-<p>2026-11-28 · 本地独立网站项目。实测档案存放在独立的私有目录，已导入本机 SQLite。已配置校内 Rocky Linux 主动更新和 6919 端口，实际服务器部署待启用。</p>
+<p>2026-11-29 · 实测档案已导入本机 SQLite。校内 Rocky Linux 自动更新已启用。本轮协作、放大和剖面功能完成本机验证。</p>
 <section><h2>需求与验收</h2><ul>
 <li>REQ-01：把已有实测补齐到统一清单，登录后可按图号切换。</li>
 <li>REQ-02：同页对看源图 PDF 和 STEP 预览，提供原 STEP 下载、2D/3D 标记文件和 AI 记录。</li>
 <li>REQ-03：标明实测日期、工具、来源和几何验收限制。登录前屏蔽案例及文件。</li>
 <li>REQ-04：在实测档案内放推荐模式。服务器由 GitHub Actions 更新站点代码。</li>
-<li>REQ-05：支持选择案例目录上传，服务器录入数据库，合作者使用只读口令。</li></ul></section>
+<li>REQ-05：支持选择案例目录上传，服务器录入数据库，上传由上传口令管理。</li>
+<li>REQ-06：每个项目都有共享批注，并可按待办、在列、归档管理。</li>
+<li>REQ-07：点击 PDF 或 STEP 预览放大。STEP 支持 X/Y/Z 剖切、移动剖切位置和反向。</li></ul></section>
 <section><h2>界面方案</h2>
 <p>DEC-01 · 本地项目使用浅色双栏工作台。PDF 与 3D 同时可见，下载按钮紧邻对应文件，手机上纵向排列。视图区优先留给工程内容，验收摘要和档案信息排列在下方。</p>
 <p>概念布局为左侧案例列表，右侧依次显示案例标题、原图与三维模型、标记文件、元信息及 AI 体会。</p>
 <p>DEC-02 · 使用原 STEP 的离线网格作为预览数据。图纸、模型及其他附件经同一服务鉴权读取。</p>
 <p>DEC-03 · 以案例目录为上传单位。选择目录后列出清单匹配结果，提交后打开成功入库的案例。</p></section>
+<section><h2>协作与放大预览方案</h2>
+<p>DEC-04 · 批注置于工程预览下方。已登录者可填写共享批注，状态通过上传口令管理。旧案例默认待办，归档项目可通过状态筛选访问。</p>
+<p>DEC-05 · 放大预览使用同页对话框。STEP 单击放大，拖动继续用于旋转。展开和收起保留相机与剖面位置。剖面一次选择一个轴，沿原 STEP 网格坐标移动。</p>
+</section>
 <section><h2>实现与验证</h2><ul>
 <li>REQ-01 · verified · 五个清单通过 JSON Schema 与入库前检查，实测库核对到 5 个案例。</li>
 <li>REQ-02 · verified · 五份 PDF 通过 Poppler 渲染。Edge 桌面截图核对 PDF 与 3D 并排显示。浏览器测试覆盖视角切换、STEP 下载和标记预览。</li>
 <li>REQ-03 · verified · 本机接口和 Edge 验证两类口令、文件直链、退出及安全 Cookie 条件。截图检查了桌面及窄屏布局。</li>
-<li>REQ-04 · implemented · 提供模式和填写示例。部署模板通过 YAML 与 Bash 语法检查，校内 Rocky 使用 systemd 定时拉取 GitHub Release。实际工作流和 Tunnel 待服务器接入。</li>
+<li>REQ-04 · verified · 提供模式和填写示例。现有发布已通过 Rocky 自动更新和 Cloudflare 入口核对。本轮改动的打包测试通过。</li>
 <li>REQ-05 · verified · 在 Edge 用临时库选择真实案例目录并验证入库。接口测试覆盖只读拒绝、重复 ID、上传失败回滚和 SQLite 重开。</li>
+<li>REQ-06 · verified · 在旧库副本和 Edge 验证默认待办、状态保存、归档筛选、查阅角色写批注、刷新后恢复批注。接口测试验证匿名和越权写入拒绝。</li>
+<li>REQ-07 · verified · Edge 实际图纸和网格截图。PDF 在桌面及窄屏放大，STEP 单击展开、拖动旋转，X/Y/Z 剖面检查填充和空腔。验证滑块、反向、关闭和收起后的状态。</li>
 </ul></section>
 <section><h2>待复核</h2><p>FH 7128-05 源图导出后，部分标题栏中文显示为问号。元信息中的材料来自 DWG 图框属性。</p></section>
-<section><h2>变更记录</h2><p>2026-11-28 · 把本地资料检验、上传入库和代码发布组织为同一站点流程。</p><p><a href="../README.md">启动与部署说明</a></p></section>
+<section><h2>变更记录</h2><p>2026-11-28 · 把本地资料检验、上传入库和代码发布组织为同一站点流程。</p><p>2026-11-29 · 增加项目状态、共享批注、放大预览与三轴剖面。</p><p><a href="../README.md">启动与部署说明</a></p></section>
 </html>

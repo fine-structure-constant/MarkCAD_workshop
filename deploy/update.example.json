@@ -1,5 +1,5 @@
 {
   "repository": "fine-structure-constant/MarkCAD_workshop",
-  "proxy_url": "",
+  "proxy_url": "http://127.0.0.1:7890",
   "github_token_file": ""
 }
